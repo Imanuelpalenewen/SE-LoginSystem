@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create an account - Java Auth System">
+    <title>Register - Java Auth System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Create Account</h1>
+                <p>Sign up to get started</p>
+            </div>
+
+            <!-- Error message (e.g. username/email already taken) -->
+            <div th:if="${error}" class="alert alert-error">
+                <span th:text="${error}"></span>
+            </div>
+
+            <form th:action="@{/register}" method="post"
+                  th:object="${registrationRequest}" class="auth-form">
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" th:field="*{username}"
+                           placeholder="Choose a username" required autocomplete="username">
+                    <span class="error-message"
+                          th:if="${#fields.hasErrors('username')}"
+                          th:errors="*{username}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" th:field="*{email}"
+                           placeholder="Enter your email" required autocomplete="email">
+                    <span class="error-message"
+                          th:if="${#fields.hasErrors('email')}"
+                          th:errors="*{email}"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" th:field="*{password}"
+                           placeholder="Create a password (min. 6 characters)" required
+                           autocomplete="new-password">
+                    <span class="error-message"
+                          th:if="${#fields.hasErrors('password')}"
+                          th:errors="*{password}"></span>
+                </div>
+
+                <!-- Role selection -->
+                <div class="form-group">
+                    <label for="role">Register as</label>
+                    <select id="role" th:field="*{role}" required>
+                        <option value="ROLE_USER">User — Standard access</option>
+                        <option value="ROLE_ADMIN">Admin — Full access &amp; audit logs</option>
+                    </select>
+                    <span class="error-message"
+                          th:if="${#fields.hasErrors('role')}"
+                          th:errors="*{role}"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="register-btn">Create Account</button>
+            </form>
+
+            <div class="auth-footer">
+                <p>Already have an account? <a th:href="@{/login}" id="go-login">Sign in</a></p>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <h3>Requirements</h3>
+            <ul>
+                <li>Username: 3–20 characters, letters, numbers, underscores</li>
+                <li>Email: Valid email format</li>
+                <li>Password: At least 6 characters</li>
+            </ul>
+            <h3 style="margin-top:1rem">Roles</h3>
+            <ul>
+                <li><strong>User</strong> — access your personal dashboard</li>
+                <li><strong>Admin</strong> — manage users &amp; view audit logs</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>
+

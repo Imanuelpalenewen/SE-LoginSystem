@@ -1,0 +1,36 @@
+server:
+  port: 8082
+  error:
+    include-message: never
+    include-binding-errors: never
+
+spring:
+  # SQLite Database Configuration
+  datasource:
+    # Use absolute path from project root so the database is always found
+    # regardless of the working directory when the app is launched.
+    url: jdbc:sqlite:${user.dir}/data/logindb.sqlite
+    driver-class-name: org.sqlite.JDBC
+    username:
+    password:
+    hikari:
+      # SQLite MUST use a single connection — multiple connections cause "database is locked"
+      maximum-pool-size: 1
+      minimum-idle: 1
+      connection-timeout: 20000
+      idle-timeout: 300000
+
+  # JPA / Hibernate Configuration
+  jpa:
+    hibernate:
+      # update: add missing tables/columns without dropping existing data
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.community.dialect.SQLiteDialect
+        format_sql: false
+    show-sql: false
+
+  # Thymeleaf
+  thymeleaf:
+    cache: false

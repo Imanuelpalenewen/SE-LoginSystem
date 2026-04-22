@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Login to Java Auth System">
+    <title>Login - Java Auth System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>Welcome Back</h1>
+                <p>Sign in to your account</p>
+            </div>
+
+            <!-- Success / info message -->
+            <div th:if="${message}" class="alert alert-success">
+                <span th:text="${message}"></span>
+            </div>
+
+            <!-- Error message -->
+            <div th:if="${error}" class="alert alert-error">
+                <span th:text="${error}"></span>
+            </div>
+
+            <!-- ── Role Selector ───────────────────────────────────────────── -->
+            <div class="role-tabs" id="roleTabs">
+                <button type="button"
+                        class="role-tab active"
+                        id="tab-user"
+                        data-role="USER"
+                        onclick="selectRole('USER')">
+                    👤 User
+                </button>
+                <button type="button"
+                        class="role-tab"
+                        id="tab-admin"
+                        data-role="ADMIN"
+                        onclick="selectRole('ADMIN')">
+                    👑 Admin
+                </button>
+            </div>
+
+            <!-- ── Login Form ──────────────────────────────────────────────── -->
+            <form th:action="@{/login}" method="post" class="auth-form">
+
+                <!-- Hidden field: passes selected role to LoginSuccessHandler -->
+                <input type="hidden" name="selectedRole" id="selectedRole" value="USER">
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required
+                           placeholder="Enter your username" autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <!-- Wrapper enables absolute-positioned eye button -->
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" required
+                               placeholder="Enter your password" autocomplete="current-password">
+                        <button type="button" class="eye-btn" id="eye-btn"
+                                onclick="togglePassword()" title="Show / hide password"
+                                aria-label="Show or hide password">
+                            👁️
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="login-btn">Sign In</button>
+            </form>
+
+            <div class="auth-footer">
+                <p>Don't have an account? <a th:href="@{/register}" id="go-register">Sign up</a></p>
+            </div>
+        </div>
+
+        <!-- Demo credentials card -->
+        <div class="info-card">
+            <h3>Demo Credentials</h3>
+            <p>Use these accounts to test the system:</p>
+            <ul>
+                <li><strong>admin</strong> / admin123 &nbsp;<span class="role-badge admin">ADMIN</span></li>
+                <li><strong>testuser</strong> / test123 &nbsp;<span class="role-badge user">USER</span></li>
+                <li><strong>demo</strong> / demo123 &nbsp;<span class="role-badge user">USER</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Update the hidden selectedRole field and toggle the active tab style.
+         */
+        function selectRole(role) {
+            document.getElementById('selectedRole').value = role;
+            document.querySelectorAll('.role-tab').forEach(function(tab) {
+                tab.classList.remove('active');
+                // Add a class so the active tab matches the selected role's colour
+                tab.classList.remove('active-user', 'active-admin');
+            });
+            var activeTab = document.querySelector('[data-role="' + role + '"]');
+            activeTab.classList.add('active', 'active-' + role.toLowerCase());
+        }
+
+        /**
+         * Toggle password visibility on the password input.
+         */
+        function togglePassword() {
+            var input = document.getElementById('password');
+            var btn   = document.getElementById('eye-btn');
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = '🙈';
+                btn.title = 'Hide password';
+            } else {
+                input.type = 'password';
+                btn.textContent = '👁️';
+                btn.title = 'Show password';
+            }
+        }
+    </script>
+</body>
+</html>
