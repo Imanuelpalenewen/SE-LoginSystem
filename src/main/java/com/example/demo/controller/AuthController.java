@@ -2,20 +2,31 @@ package com.example.demo.controller;
 
 import com.example.demo.exception.UserAlreadyExistsException;
 import com.example.demo.dto.RegistrationRequest;
+import com.example.demo.model.PasswordResetToken;
 import com.example.demo.model.User;
 import com.example.demo.repository.LoginLogRepository;
+import com.example.demo.repository.PasswordResetTokenRepository;
+import com.example.demo.repository.UserRepository;
 import com.example.demo.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Web controller for all authentication-related pages.
@@ -38,6 +49,15 @@ public class AuthController {
 
     private final AuthService authService;
     private final LoginLogRepository loginLogRepository;
+    private final UserRepository userRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Value("${security.lockout.minutes:5}")
+    private long lockoutMinutes;
+
+    @Value("${security.password-reset.token-expiration-minutes:60}")
+    private long resetTokenExpirationMinutes;
 
     // ── Helper ───────────────────────────────────────────────────────────────
 
@@ -89,7 +109,11 @@ public class AuthController {
         }
 
         if (error != null) {
-            if ("role_mismatch".equals(error)) {
+            if ("locked".equals(error)) {
+                model.addAttribute("error",
+                    "Akun Anda dikunci selama " + lockoutMinutes +
+                    " menit karena salah memasukkan password sebanyak 5 kali.");
+            } else if ("role_mismatch".equals(error)) {
                 model.addAttribute("error",
                     "Role mismatch! The selected role does not match this account. Please choose the correct role.");
             } else {
@@ -100,6 +124,98 @@ public class AuthController {
             model.addAttribute("message", "You have been logged out successfully.");
         }
         return "login";
+    }
+
+    @GetMapping("/forgot-password")
+    public String forgotPasswordPage(Model model) {
+        if (isAlreadyAuthenticated()) {
+            return "redirect:/dashboard";
+        }
+        return "forgot-password";
+    }
+
+    @PostMapping("/forgot-password")
+    @Transactional
+    public String forgotPasswordSubmit(@RequestParam("email") String email,
+                                       HttpServletRequest request,
+                                       Model model) {
+        String normalizedEmail = email != null ? email.trim() : "";
+        Optional<User> userOpt = userRepository.findByEmail(normalizedEmail);
+
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            passwordResetTokenRepository.deleteByUser(user);
+
+            String tokenValue = UUID.randomUUID().toString().replace("-", "");
+            PasswordResetToken token = new PasswordResetToken();
+            token.setUser(user);
+            token.setToken(tokenValue);
+            token.setExpiresAt(LocalDateTime.now().plusMinutes(resetTokenExpirationMinutes));
+            passwordResetTokenRepository.save(token);
+
+            String appUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+            String resetLink = appUrl + request.getContextPath() + "/reset-password?token=" + tokenValue;
+
+            // Simulated email delivery for local development.
+            System.out.println("[RESET PASSWORD] Email tujuan: " + normalizedEmail);
+            System.out.println("[RESET PASSWORD] Link reset: " + resetLink);
+        }
+
+        model.addAttribute("message",
+                "Jika email terdaftar, link reset password sudah dikirim (simulasi: cek terminal).");
+        return "forgot-password";
+    }
+
+    @GetMapping("/reset-password")
+    public String resetPasswordPage(@RequestParam("token") String token, Model model) {
+        Optional<PasswordResetToken> tokenOpt = passwordResetTokenRepository.findByToken(token);
+        if (tokenOpt.isEmpty() || tokenOpt.get().isUsed() || tokenOpt.get().isExpired()) {
+            model.addAttribute("error", "Token reset password tidak valid atau sudah kedaluwarsa.");
+            return "reset-password";
+        }
+
+        model.addAttribute("token", token);
+        return "reset-password";
+    }
+
+    @PostMapping("/reset-password")
+    @Transactional
+    public String resetPasswordSubmit(@RequestParam("token") String token,
+                                      @RequestParam("password") String password,
+                                      @RequestParam("confirmPassword") String confirmPassword,
+                                      RedirectAttributes redirectAttributes,
+                                      Model model) {
+        if (password == null || password.length() < 6) {
+            model.addAttribute("error", "Password minimal 6 karakter.");
+            model.addAttribute("token", token);
+            return "reset-password";
+        }
+
+        if (!password.equals(confirmPassword)) {
+            model.addAttribute("error", "Konfirmasi password tidak cocok.");
+            model.addAttribute("token", token);
+            return "reset-password";
+        }
+
+        Optional<PasswordResetToken> tokenOpt = passwordResetTokenRepository.findByToken(token);
+        if (tokenOpt.isEmpty() || tokenOpt.get().isUsed() || tokenOpt.get().isExpired()) {
+            model.addAttribute("error", "Token reset password tidak valid atau sudah kedaluwarsa.");
+            return "reset-password";
+        }
+
+        PasswordResetToken resetToken = tokenOpt.get();
+        User user = resetToken.getUser();
+        user.setPassword(passwordEncoder.encode(password));
+        user.setLoginAttempts(0);
+        user.setAccountLocked(false);
+        user.setLockoutTime(null);
+        userRepository.save(user);
+
+        resetToken.setUsedAt(LocalDateTime.now());
+        passwordResetTokenRepository.save(resetToken);
+
+        redirectAttributes.addFlashAttribute("message", "Password berhasil direset. Silakan login.");
+        return "redirect:/login";
     }
 
     /**

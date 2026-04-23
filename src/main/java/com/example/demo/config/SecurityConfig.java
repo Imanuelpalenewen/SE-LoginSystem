@@ -70,7 +70,7 @@ public class SecurityConfig {
         http
             // Authorization rules (Pressman Ch. 27 — Security Engineering)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/register", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/", "/login", "/register", "/forgot-password", "/reset-password", "/css/**", "/js/**", "/images/**").permitAll()
                 // NOTE: /h2-console removed — H2 is not used in this project (SQLite is used instead)
                 .anyRequest().authenticated()
             )

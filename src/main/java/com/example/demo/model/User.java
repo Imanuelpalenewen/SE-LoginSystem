@@ -56,6 +56,9 @@ public class User {
     @Column(name = "account_locked", nullable = false)
     private boolean accountLocked = false;
 
+    @Column(name = "lockout_time")
+    private LocalDateTime lockoutTime;
+
     @Column(nullable = false, length = 20)
     private String role = "ROLE_USER";
 

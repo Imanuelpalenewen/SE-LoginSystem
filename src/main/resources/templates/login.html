@@ -32,14 +32,14 @@
                         id="tab-user"
                         data-role="USER"
                         onclick="selectRole('USER')">
-                    👤 User
+                     User
                 </button>
                 <button type="button"
                         class="role-tab"
                         id="tab-admin"
                         data-role="ADMIN"
                         onclick="selectRole('ADMIN')">
-                    👑 Admin
+                     Admin
                 </button>
             </div>
 
@@ -74,6 +74,7 @@
 
             <div class="auth-footer">
                 <p>Don't have an account? <a th:href="@{/register}" id="go-register">Sign up</a></p>
+                <p><a th:href="@{/forgot-password}" id="go-forgot-password">Forgot password?</a></p>
             </div>
         </div>
 

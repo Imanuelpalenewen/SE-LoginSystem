@@ -34,7 +34,7 @@
                 <div class="welcome-header">
                     <!-- Admin: crown emoji + admin label -->
                     <h1 sec:authorize="hasRole('ADMIN')">
-                        Welcome, <span th:text="${user.username}">User</span>! 👑
+                        Welcome, <span th:text="${user.username}">User</span>!
                     </h1>
                     <p sec:authorize="hasRole('ADMIN')">
                         You are logged in as <strong>Administrator</strong>. Full audit log is shown below.
@@ -142,7 +142,7 @@
                     <li><strong>Database:</strong> SQLite (./data/logindb.sqlite)</li>
                     <li><strong>Security:</strong> BCrypt password hashing, CSRF protection, session invalidation on logout, account lockout after 5 failed attempts</li>
                     <li><strong>Metadata:</strong> createdAt, updatedAt, lastLogin, loginAttempts, accountLocked, role</li>
-                    <li><strong>Architecture:</strong> Layered (Presentation → Business Logic → Data Access) following Pressman Ch. 13</li>
+                    <li><strong>Architecture:</strong> Layered (Presentation → Business Logic → Data Access)</li>
                 </ul>
             </div>
 
@@ -153,7 +153,7 @@
                  ══════════════════════════════════════════════════════════════ -->
             <div class="audit-section" sec:authorize="hasRole('ADMIN')">
                 <div class="audit-header">
-                    <h3>📋 Login Audit Log</h3>
+                    <h3> Login Audit Log</h3>
                     <span class="audit-count"
                           th:text="${loginLogs != null ? loginLogs.size() + ' entries' : '0 entries'}">
                         0 entries

@@ -78,6 +78,8 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         userOpt.ifPresent(user -> {
             user.setLastLogin(LocalDateTime.now());
             user.setLoginAttempts(0);
+            user.setAccountLocked(false);
+            user.setLockoutTime(null);
             userRepository.save(user);
             log.info("User '{}' logged in successfully as {}.", username,
                      user.getRole());

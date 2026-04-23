@@ -34,3 +34,9 @@ spring:
   # Thymeleaf
   thymeleaf:
     cache: false
+
+security:
+  lockout:
+    minutes: 5
+  password-reset:
+    token-expiration-minutes: 60

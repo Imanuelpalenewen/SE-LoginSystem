@@ -11,7 +11,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Handles post-login failure:
@@ -48,6 +51,9 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
     private final UserRepository userRepository;
     private final LoginLogRepository loginLogRepository;
 
+    @Value("${security.lockout.minutes:5}")
+    private long lockoutMinutes;
+
     /**
      * Called automatically by Spring Security after a failed authentication attempt.
      *
@@ -60,16 +66,32 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
                                         HttpServletResponse response,
                                         AuthenticationException exception) throws IOException, ServletException {
 
+        String errorCode = exception instanceof LockedException ? "locked" : "bad_credentials";
         String username = request.getParameter("username");
         Optional<User> userOpt = userRepository.findByUsername(username != null ? username : "");
+        LocalDateTime now = LocalDateTime.now();
+        AtomicReference<String> effectiveErrorCode = new AtomicReference<>(errorCode);
 
         // ── Update Security Metadata on the User ─────────────────────────────
         userOpt.ifPresent(user -> {
+            if (user.isAccountLocked()) {
+                effectiveErrorCode.set("locked");
+                if (user.getLockoutTime() != null) {
+                    LocalDateTime unlockAt = user.getLockoutTime().plusMinutes(lockoutMinutes);
+                    log.warn("Locked login attempt for user '{}'. Unlock at {}.", username, unlockAt);
+                } else {
+                    log.warn("Locked login attempt for user '{}'.", username);
+                }
+                return;
+            }
+
             int attempts = user.getLoginAttempts() + 1;
             user.setLoginAttempts(attempts);
 
             if (attempts >= MAX_ATTEMPTS && !user.isAccountLocked()) {
                 user.setAccountLocked(true);
+                user.setLockoutTime(now);
+                effectiveErrorCode.set("locked");
                 log.warn("Account '{}' has been locked after {} failed login attempts.", username, attempts);
             } else {
                 log.warn("Failed login attempt #{} for user '{}'.", attempts, username);
@@ -88,7 +110,7 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
         entry.setFailureReason(exception.getMessage());
         loginLogRepository.save(entry);
 
-        // Redirect back to login form with error flag
-        response.sendRedirect(request.getContextPath() + "/login?error=true");
+        // Redirect back to login form with specific error code
+        response.sendRedirect(request.getContextPath() + "/login?error=" + effectiveErrorCode.get());
     }
 }
